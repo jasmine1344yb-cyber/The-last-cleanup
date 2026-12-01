@@ -3,7 +3,11 @@
 **고독사 현장 정리를 소재로 한 1인칭 3D 인터랙티브 내러티브 게임**  
 Prototype v21 · 2026.12.01 업데이트
 
-> **버전 안내:** 최신 v21 소스 기준으로 문서를 갱신했습니다. v21 폴더의 실행용 `index.html` 업로드가 완료되기 전까지는 기존 `1124_Game01`(v17.2)을 실행할 수 있습니다.
+## 🎮 게임 플레이
+
+**[▶ THE LAST CLEANUP v21 — 게임 바로 시작하기](https://jasmine1344yb-cyber.github.io/The-last-cleanup/THE_LAST_CLEANUP_v21/THE_LAST_CLEANUP_v21/index.html)**
+
+PC의 Chrome 또는 Microsoft Edge에서 키보드와 마우스로 플레이하는 것을 권장합니다. 별도의 다운로드나 설치는 필요하지 않습니다.
 
 > 누군가의 마지막 흔적을 치웠지만, 거리의 하루는 계속되고 있었다.
 

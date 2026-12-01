@@ -1,15 +1,15 @@
 # THE LAST CLEANUP
 
 **고독사 현장 정리를 소재로 한 1인칭 3D 인터랙티브 내러티브 게임**  
-Prototype v22 · 2026.12.01 업데이트
+Prototype v23 · 2026.12.01 업데이트
 
 ## 🎮 게임 플레이
 
-**[▶ THE LAST CLEANUP v22 — 게임 바로 시작하기](https://jasmine1344yb-cyber.github.io/The-last-cleanup/THE_LAST_CLEANUP_v22/index.html)**
+**[▶ THE LAST CLEANUP v23 — 게임 바로 시작하기](https://jasmine1344yb-cyber.github.io/The-last-cleanup/THE_LAST_CLEANUP_v23/index.html)**
 
 PC의 Chrome 또는 Microsoft Edge에서 키보드와 마우스로 플레이하는 것을 권장합니다. 별도의 다운로드나 설치는 필요하지 않습니다.
 
-**마우스 조작 안정화 반영 (v22 업데이트):** 학교 PC 등 입력 장치가 다른 환경에서 시점이 갑자기 회전하는 현상을 줄이기 위해 포인터 잠금 재연결, 입력값 이상치 제거, 프레임별 회전 제한을 적용했습니다. `ESC` 메뉴에서 감도를 0.25까지 낮출 수 있습니다. 업데이트가 보이지 않으면 `Ctrl + Shift + R`로 새로고침하세요.
+**마우스 조작 안정화 유지 (v23):** 학교 PC 등 입력 장치가 다른 환경에서 시점이 갑자기 회전하는 현상을 줄이기 위해 포인터 잠금 재연결, 입력값 이상치 제거, 프레임별 회전 제한을 적용했습니다. `ESC` 메뉴에서 감도를 0.25까지 낮출 수 있습니다. 업데이트가 보이지 않으면 `Ctrl + Shift + R`로 새로고침하세요.
 
 > 누군가의 마지막 흔적을 치웠지만, 거리의 하루는 계속되고 있었다.
 
@@ -109,7 +109,7 @@ PC의 Chrome 또는 Microsoft Edge에서 키보드와 마우스로 플레이하�
 | M | 사운드 켜기 / 끄기 |
 | Esc | 일시정지 또는 관찰 종료 |
 
-**v22 상황별 조작**
+**v23 상황별 조작**
 
 - 입구: E로 상자를 집어 창문 아래 나무판에 E로 내려놓고, 현관문을 확인한 뒤 창문으로 돌아간다.
 - 창문: 걸쇠를 풀고 C + Space + W로 진입한다. 몸이 걸리면 마우스를 좌우로 번갈아 움직인다(A/D도 가능).
@@ -136,17 +136,23 @@ PC와 키보드·마우스 사용을 권장한다. 별도의 게임 엔진 설�
 - SVG 및 PNG: 프롤로그와 식당 이미지 리소스
 
 ```text
-THE_LAST_CLEANUP_v22/
-├── index.html       # v22 실행 페이지
+THE_LAST_CLEANUP_v23/
+├── index.html       # v23 실행 페이지
 ├── core.html        # 게임 본체
 └── assets/
-│   ├── restaurant_menu.png
-│   ├── restaurant_sign.png
-│   └── restaurant_window.png
-└── 실행방법.txt
+    ├── restaurant_menu.png
+    ├── restaurant_sign.png
+    └── restaurant_window.png
 ```
 
 ## 8. 업데이트 내역
+
+### v23 — 최신 게임 링크 및 버전 표시 통일
+
+- v22의 마우스 회전 안정화와 게임 시스템을 그대로 유지한 v23 버전
+- README, GitHub Pages 게임 링크 및 저장소 첫 화면 연결을 v23으로 변경
+- 기존 v22 파일은 보존
+
 
 ### v22 — 최신 플레이 링크 및 마우스·간판 방향 수정
 
@@ -165,7 +171,7 @@ THE_LAST_CLEANUP_v22/
 - 마지막 청소 후 문손잡이를 직접 조작하고 현관문을 통과해 계단을 걸어 올라가는 퇴장 동선 개선
 - 기존 악취 생존, 단서 스캔, 식당 프롤로그·에필로그 및 사운드 유지
 
-※ 동봉 실행 안내문과 게임 HUD 기준 버전은 v21입니다. HTML 문서 제목에는 v20.0 표기가 남아 있습니다.
+※ v21 원본의 게임 HUD와 문서 제목에 과거 버전 표기가 남아 있던 이력입니다. 최신 공개 실행본은 v23입니다.
 
 ### v17.2 — 안내창 수정판 (2026.11.24)
 

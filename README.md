@@ -1,11 +1,11 @@
 # THE LAST CLEANUP
 
 **고독사 현장 정리를 소재로 한 1인칭 3D 인터랙티브 내러티브 게임**  
-Prototype v21 · 2026.12.01 업데이트
+Prototype v22 · 2026.12.01 업데이트
 
 ## 🎮 게임 플레이
 
-**[▶ THE LAST CLEANUP v21 — 게임 바로 시작하기](https://jasmine1344yb-cyber.github.io/The-last-cleanup/THE_LAST_CLEANUP_v21/THE_LAST_CLEANUP_v21/index.html)**
+**[▶ THE LAST CLEANUP v22 — 게임 바로 시작하기](https://jasmine1344yb-cyber.github.io/The-last-cleanup/THE_LAST_CLEANUP_v22/index.html)**
 
 PC의 Chrome 또는 Microsoft Edge에서 키보드와 마우스로 플레이하는 것을 권장합니다. 별도의 다운로드나 설치는 필요하지 않습니다.
 
@@ -107,7 +107,7 @@ PC의 Chrome 또는 Microsoft Edge에서 키보드와 마우스로 플레이하�
 | M | 사운드 켜기 / 끄기 |
 | Esc | 일시정지 또는 관찰 종료 |
 
-**v21 상황별 조작**
+**v22 상황별 조작**
 
 - 입구: E로 상자를 집어 창문 아래 나무판에 E로 내려놓고, 현관문을 확인한 뒤 창문으로 돌아간다.
 - 창문: 걸쇠를 풀고 C + Space + W로 진입한다. 몸이 걸리면 마우스를 좌우로 번갈아 움직인다(A/D도 가능).
@@ -134,9 +134,10 @@ PC와 키보드·마우스 사용을 권장한다. 별도의 게임 엔진 설�
 - SVG 및 PNG: 프롤로그와 식당 이미지 리소스
 
 ```text
-THE_LAST_CLEANUP_v21/
-├── index.html
-├── assets/
+THE_LAST_CLEANUP_v22/
+├── index.html       # v22 실행 페이지
+├── core.html        # 게임 본체
+└── assets/
 │   ├── restaurant_menu.png
 │   ├── restaurant_sign.png
 │   └── restaurant_window.png
@@ -144,6 +145,13 @@ THE_LAST_CLEANUP_v21/
 ```
 
 ## 8. 업데이트 내역
+
+### v22 — 최신 플레이 링크 및 마우스·간판 방향 수정
+
+- GitHub Pages에서 v22를 바로 실행할 수 있도록 게임 폴더와 README 연결
+- 마우스 기본 감도 조정, 시점 반전 옵션 추가, 창문 통과 중 강제 시점 회전 제거
+- 엔딩 식당 간판 및 메뉴판 글씨의 좌우 반전 교정
+- 기존 v21의 청소, 악취, 상호작용 및 엔딩 흐름 유지
 
 ### v21 — 진입·퇴장 동선 및 청소 인터랙션 개선
 

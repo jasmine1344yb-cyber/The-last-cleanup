@@ -13,6 +13,13 @@ async function loadGame(){
      html=html.replace(before,after);
    }
 
+   // Step 1: first-person avatar clearance, without changing level geometry or movement.
+   const visibilityPatches=[["uniform float handGrip;varying mediump vec3 w;","uniform float handGrip;uniform float bodyScale;varying mediump vec3 w;"],["nm=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);}if(actorMode>1.5)","nm=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);v.y*=bodyScale;nm.y/=bodyScale;}if(actorMode>1.5)"],["'handGrip','emissive'","'handGrip','bodyScale','emissive'"],["drawPlayerOneSided(bodyBatch);","// Keep hips and legs below the actual eye height while crouching.\n const bodyScale=Math.max(.45,Math.min(1,(poses.y-ground(poses.x,poses.z)-jumpHeight-.24)/1.08));\n gl.uniform1f(loc.bodyScale,bodyScale);\n drawPlayerOneSided(bodyBatch);"]];
+   for(const [before,after] of visibilityPatches){
+     if(html.split(before).length!==2)throw Error('플레이어 시야 패치 확인 실패: '+before.slice(0,40));
+     html=html.replace(before,after);
+   }
+
    // v24 mouse-control stability patch (keeps gameplay, inspection and gestures intact).
    const cameraStart=html.indexOf('let invertMouseY=false;');
    const cameraEnd=html.indexOf("cv.addEventListener('mouseleave'",cameraStart);

@@ -15,6 +15,7 @@ frame.addEventListener('load',()=>{
  try{
   const child=frame.contentWindow,doc=frame.contentDocument;
   if(!child||!doc||!doc.getElementById('cv')||!doc.getElementById('prologue'))throw Error('게임 본체가 아직 준비되지 않았습니다.');
+  if(!doc.getElementById('cv').getContext('webgl'))throw Error('이 컴퓨터에서 WebGL이 비활성화되어 있습니다. Chrome 설정에서 그래픽 가속을 켜거나 다른 PC에서 실행해 주세요.');
   const patch=doc.createElement('script');patch.textContent=`(function(){
     try{
       const canvas=document.getElementById('cv');

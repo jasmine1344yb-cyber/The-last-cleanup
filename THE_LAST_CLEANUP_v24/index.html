@@ -33,7 +33,7 @@ async function loadGame(){
    html=html.replace('마우스 감도 <input','마우스 감도 · 회전 튐 방지 <input');
    html=html.replace('THE LAST CLEANUP / 041 · V24','THE LAST CLEANUP / 041 · V24 · INPUT FIX');
    html=html.replace('<head>','<head><base href="./">');
-   html=html.replace('</body>','<script src="./story.js"></script></body>');
+   html=html.replace('</body>','<script src="./story.js"><\/script></body>');
    document.open();document.write(html);document.close();
  }catch(e){status.textContent='게임을 열 수 없습니다: '+e.message;const b=document.createElement('button');b.textContent='다시 시도';b.onclick=()=>location.reload();document.getElementById('loading').append(b);}
 }

@@ -74,6 +74,12 @@ frame.addEventListener('load',()=>{
   story.onload=()=>{
     clearTimeout(slow);
     if(!child.cleanupLifeV24){status.textContent='스토리 모듈이 시작되지 않았습니다. 다시 불러오기를 눌러주세요.';recover.style.display='flex';return;}
+    if(new URLSearchParams(location.search).get('doorTest')==='1'){
+      try{
+        const checkpoint=doc.createElement('script');checkpoint.textContent="(function(){\n  // Opt-in QA checkpoint. Ordinary play never runs this script.\n  const oldFree=free;\n  free=function(x,z){\n    if(exitDoorOpened&&epilogue&&exitPassage(x,z))return true;\n    return oldFree(x,z);\n  };\n  document.getElementById('prologue').style.display='none';\n  outside=false;phase=0;entryBoxPicked=false;entryBoxPlaced=true;entryDoorVisited=true;inspected=true;windowUnlocked=true;\n  windowCrawling=false;entryLightBlend=0;\n  for(let s=0;s<=6;s++){\n    phase=s;\n    for(const t of targets.filter(v=>v.s===s&&!v.done&&!v.optional))complete(t);\n  }\n  for(const t of targets.filter(v=>v.s>=0&&v.s<=6)){t.done=true;t.g.visible=false;}\n  for(const t of [entryLiftBox,entryDropSpot,inspectDoor,windowTarget]){t.done=true;t.g.visible=false;}\n  for(const g of [approachClutter,entryPlacedParcel,entryHeldParcel,...entryLoosePile])g.visible=false;\n  phase=7;epilogue=false;outside=false;ended=false;exitDoorOpened=false;exitWalkedThrough=false;\n  exitDoor.visible=true;openedExitDoor.visible=false;finishDoor.done=false;finishDoor.g.visible=true;\n  hasKey=true;hasFlashlight=true;flashlight=false;hallLight=true;crouched=false;jumpHeight=0;jumpVelocity=0;air=100;health=3;\n  clearInput();poses.x=-2.25;poses.z=2.95;poses.y=ground(poses.x,poses.z)+1.58;poses.yaw=Math.PI;poses.pitch=0;\n  hud();updateAirHUD();\n  show('<h2>현관문 테스트 체크포인트</h2><p>청소 완료 상태에서 마지막 현관문 앞에 시작합니다.</p><button id=\"doorTestBegin\">문 앞에서 바로 시작</button>');\n  document.getElementById('doorTestBegin').onclick=()=>{started=true;startAmbient();resume();hud();message('E를 누르고 마우스를 오른쪽, 아래쪽으로 움직여 문을 열자.',2800);};\n  window.cleanupDoorTest={state:()=>({phase,pose:{...poses},outside,exitDoorOpened,exitWalkedThrough,canMoveForward:free(poses.x,poses.z+.06)})};\n})();";doc.body.appendChild(checkpoint);
+        if(!child.cleanupDoorTest)throw Error('체크포인트 초기화 실패');
+      }catch(e){status.textContent='현관문 테스트 오류: '+e.message;recover.style.display='flex';return;}
+    }
     loading.style.display='none';
   };
   story.onerror=()=>{status.textContent='스토리 파일을 불러오지 못했습니다. 연결 상태를 확인해 주세요.';recover.style.display='flex'};

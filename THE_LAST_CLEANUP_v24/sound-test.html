@@ -1,0 +1,114 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>THE LAST CLEANUP · v24 narrative audio test</title><style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#111814;color:#eae5d6;font:15px/1.65 system-ui,'Malgun Gothic',sans-serif}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#101410}
+#loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;width:min(460px,92vw);padding:22px 25px;background:#18211cf5;border:1px solid #6e7665;box-shadow:0 10px 60px #000c;text-align:center}#loading h1{font-size:18px;letter-spacing:.12em;margin:0 0 10px}#loading p{font-size:13px;color:#b6bdad;margin:0 0 13px}#loading a,#loading button{color:#ede1bf;background:none;border:1px solid #9f9e83;padding:8px 14px;text-decoration:none;display:inline-block;cursor:pointer;font-size:12px}#loading .recover{display:none;margin-top:12px;gap:9px;justify-content:center;flex-wrap:wrap}
+</style></head><body>
+<iframe id="game" src="./core.html" title="THE LAST CLEANUP v24" allow="pointer-lock; autoplay; fullscreen" allowfullscreen></iframe>
+<section id="loading" aria-live="polite"><h1>THE LAST CLEANUP · v24</h1><p id="status">3D 게임을 준비하고 있어요. 로딩이 끝나면 식당 장면이 나타납니다.</p><div class="recover" id="recover"><a href="./core.html">기본 게임 직접 열기</a><button id="retry" type="button">다시 불러오기</button></div></section>
+<script>
+(()=>{
+'use strict';
+const frame=document.getElementById('game'),loading=document.getElementById('loading'),status=document.getElementById('status'),recover=document.getElementById('recover');
+const retry=()=>{loading.style.display='block';recover.style.display='none';frame.src='./core.html?reload='+Date.now()};
+document.getElementById('retry').onclick=retry;
+const slow=setTimeout(()=>{if(loading.style.display!=='none'){status.textContent='로딩이 오래 걸리고 있어요. 인터넷 연결 상태를 확인하거나 기본 게임을 직접 열어주세요.';recover.style.display='flex';}},15000);
+frame.addEventListener('load',()=>{
+ try{
+  const child=frame.contentWindow,doc=frame.contentDocument;
+  if(!child||!doc||!doc.getElementById('cv')||!doc.getElementById('prologue'))throw Error('게임 본체가 아직 준비되지 않았습니다.');
+  if(!doc.getElementById('cv').getContext('webgl'))throw Error('이 컴퓨터에서 WebGL이 비활성화되어 있습니다. Chrome 설정에서 그래픽 가속을 켜거나 다른 PC에서 실행해 주세요.');
+  const patch=doc.createElement('script');patch.textContent=`(function(){
+    try{
+      const canvas=document.getElementById('cv');
+      document.addEventListener('mousemove',function(e){
+        if(document.pointerLockElement!==canvas&&!(e.buttons&1)){e.stopImmediatePropagation();return;}
+        if(Math.abs(e.movementX)>100||Math.abs(e.movementY)>100)e.stopImmediatePropagation();
+      },true);
+      look=function(dx,dy){
+        if(!Number.isFinite(dx)||!Number.isFinite(dy)||Math.abs(dx)>100||Math.abs(dy)>100)return;
+        const s=(Number(document.getElementById('sensitivity')?.value)||.55)*.001;
+        poses.yaw=Math.atan2(Math.sin(poses.yaw-Math.max(-50,Math.min(50,dx))*s),Math.cos(poses.yaw-Math.max(-50,Math.min(50,dx))*s));
+        poses.pitch=Math.max(-1.43,Math.min(1.43,poses.pitch+Math.max(-50,Math.min(50,dy))*s));
+      };
+      const sensitivity=document.getElementById('sensitivity');if(sensitivity){sensitivity.value='.55';sensitivity.min='.25';sensitivity.max='2.5';sensitivity.step='.05';}
+    }catch(e){console.warn('카메라 안정화 일부 적용 실패',e);}
+    // STEP 1 (v24): Keep the camera/player body clear of the stair side walls.
+    // Stair rails occupy x=1.00 and x=2.70; keep the body radius inside the clear lane.
+    try{
+      const originalFree=free;
+      free=function(x,z){
+        if(outside&&!epilogue&&z>5.02&&z<8.04&&(x<1.235||x>2.465))return false;
+        return originalFree(x,z);
+      };
+      const startButton=document.getElementById('start');
+      if(startButton)startButton.addEventListener('click',function(){
+        if(phase!==-1||!outside||entryBoxPicked||entryBoxPlaced)return;
+        poses.x=1.85; poses.z=8.35;
+        poses.y=ground(poses.x,poses.z)+1.58;
+        poses.yaw=0; poses.pitch=.16;
+      });
+      window.cleanupStairCheck={
+        status:()=>({
+          player:{x:poses.x,y:poses.y,z:poses.z,yaw:poses.yaw,pitch:poses.pitch},
+          outside:outside,
+          stairLaneClear:!outside||poses.z<=5.02||poses.z>=8.04||(poses.x>=1.235&&poses.x<=2.465),
+          centerAccessible:free(1.85,7.40),
+          leftWallProtected:!free(1.15,7.40),
+          rightWallProtected:!free(2.55,7.40)
+        })
+      };
+    }catch(e){console.warn('계단 시작 위치 및 벽 충돌 점검 일부 적용 실패',e);}
+    // Exit hotfix: keep the interior threshold and exterior lane connected.
+    try{
+      const priorFree=free;
+      const exitLane=(x,z)=>
+        (x>=-2.59&&x<=-1.91&&z>=2.55&&z<=4.70)||
+        (x>=-2.59&&x<=2.43&&z>=4.18&&z<=4.83)||
+        (x>=1.25&&x<=2.43&&z>=4.18&&z<=8.25);
+      free=function(x,z){
+        if(phase===7&&epilogue&&exitDoorOpened&&outside&&exitLane(x,z))return true;
+        return priorFree(x,z);
+      };
+      const priorFinish=finishTask;
+      finishTask=function(){
+        const opening=task?.t?.special==='exit';
+        priorFinish();
+        if(!opening||!exitDoorOpened||!epilogue)return;
+        // Opening from a distant angle can leave the body inside an invalid outdoor coordinate.
+        // Move only to the near side of the door, never through it or to the ending.
+        if(!exitLane(poses.x,poses.z)||!free(poses.x,poses.z)||poses.z<3.20){
+          poses.x=-2.25;poses.z=3.30;
+        }
+        crouched=false;jumpHeight=0;jumpVelocity=0;
+        poses.y=ground(poses.x,poses.z)+1.58;
+        clearInput();cv.focus({preventScroll:true});
+      };
+      window.cleanupExitCheck=()=>({opened:exitDoorOpened,phase,position:{x:poses.x,z:poses.z},
+        route:[[-2.25,3.30],[-2.25,3.80],[-2.25,4.45],[0,4.45],[1.85,4.45],[1.85,5.2],[1.85,7.4],[1.85,8.2]].map(([x,z])=>({x,z,free:free(x,z)}))});
+    }catch(e){console.warn('현관 이동 수정 적용 실패',e);}
+    try{
+      setTimeout(()=>{
+        for(const id of ['dinerSign','dinerMenu']){
+          if(typeof dinerArtwork==='undefined'||!dinerArtwork[id]||!materials[id])continue;
+          const im=new Image();im.onload=()=>{
+            const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const ctx=c.getContext('2d');ctx.translate(c.width,0);ctx.scale(-1,1);ctx.drawImage(im,0,0);
+            gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,materials[id]);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);
+          };im.src=dinerArtwork[id];
+        }
+      },600);
+    }catch(e){console.warn('간판 방향 교정 일부 적용 실패',e);}
+   })();`;
+  doc.body.appendChild(patch);
+  const story=doc.createElement('script');story.src='./story.js'+('?bedroomFix=1&rev=20261208a');
+  story.onload=()=>{
+    clearTimeout(slow);
+    if(!child.cleanupLifeV24){status.textContent='스토리 모듈이 시작되지 않았습니다. 다시 불러오기를 눌러주세요.';recover.style.display='flex';return;}
+    try{const boxPatch=doc.createElement('script');boxPatch.textContent="(function(){\n'use strict';\nconst full=targets.filter(t=>t.foldBox&&!t.optional&&t.gate&&t.boxType==='carton').sort((a,b)=>a.s-b.s)[0];\nif(!full)throw Error('첫 번째 상자 묶음을 찾을 수 없습니다.');\nfor(const t of targets){if(t.boxType==='carton')t.foldBox=t===full;}\nfull.tapeDirection=1;\nconst stages=[\n ['상자 상태 확인','↑ 위로 들어 올리기',65,'먼지가 쌓인 상자. 송장이 아직 붙어 있다.'],\n ['배송 송장 떼기','→ 오른쪽으로 송장 떼기',90,'배송 요청: 현관 앞에 놓아 주세요.'],\n ['포장 테이프 제거','← 왼쪽으로 테이프 떼기',75,'송장과 테이프를 종이 상자에서 분리한다.'],\n ['왼쪽 날개 접기','→ 오른쪽으로 접기',65,'접힌 선을 따라 왼쪽 날개를 접는다.'],\n ['오른쪽 날개 접기','← 왼쪽으로 접기',65,'반대편 날개도 눕힌다.'],\n ['상자 납작하게 누르기','↓ 아래로 누르기',70,'부피를 줄여 수거하기 쉽게 만든다.'],\n ['종이류 분리수거','E 또는 클릭으로 분리수거',1,'납작해진 상자를 종이류로 분류한다.']\n];\nconst isBox=()=>task?.kind==='foldBox'&&task.t===full;\nconst oldRender=renderTask,oldGesture=gesture,oldConfigure=configureTask,oldPress=pressAction,oldCancel=cancelTask;\nconst address=$('foldAddress'),tape=$('foldTape'),prop=$('foldProp'),visual=$('foldVisual');\nconst originalAddress=address.textContent;\nfunction resetVisual(){for(const el of [address,tape,prop]){el.style.opacity='';el.style.transform='';el.style.height='';}address.textContent=originalAddress;}\nconfigureTask=function(){oldConfigure();if(!isBox())return;resetVisual();$('taskKind').textContent='PACK / 송장 · 접기 · 분리수거';$('taskDesc').textContent='화살표 방향으로 마우스를 움직이세요. 마지막에는 E 또는 클릭으로 분리수거합니다. Q로 취소할 수 있어요.';address.textContent='배송 요청 · 현관 앞에 놓아 주세요';};\nrenderTask=function(now){if(!isBox()){oldRender(now);return;}\n const st=Math.min(6,task.foldStage),data=stages[st],p=st===6?0:Math.min(1,task.foldProgress/data[2]),pct=(st+p)/7;\n visual.classList.remove('reverse');visual.dataset.stage=String([0,1,1,2,3,4,4][st]);\n address.style.opacity=st<1?'1':st===1?String(1-p):'0';address.style.transform=st===1?'translateX('+Math.round(72*p)+'px) rotate('+Math.round(12*p)+'deg)':'';\n tape.style.opacity=st<2?'1':st===2?String(1-p):'0';tape.style.transform=st===2?'translateX('+Math.round(-75*p)+'px)':'';\n prop.style.transform=st===0?'translateY('+Math.round(-12*p)+'px)':st===1||st===2?'translateY(-12px)':st===5?'scaleY('+(1-.55*p)+')':st===6?'scaleY(.45)':'';\n prop.style.height=st===5||st===6?'108px':'';\n $('foldStageLabel').textContent=(st+1)+'/7 · '+data[0];$('foldArrow').textContent=data[1];$('foldTipText').textContent=data[3];$('taskStatus').textContent=data[1]+' · Q 취소';$('taskFill').style.width=(pct*100)+'%';\n};\ngesture=function(dx,dy){if(!isBox()){oldGesture(dx,dy);return;}if(!Number.isFinite(dx)||!Number.isFinite(dy))return;\n const st=task.foldStage;if(st>=6)return;\n const move=[-dy,dx,-dx,dx,-dx,dy][st];\n task.foldProgress+=Math.max(0,Math.min(60,move));\n if(st===0)full.g.shift=[0,Math.min(.21,task.foldProgress/350),0];\n if(task.foldProgress>=stages[st][2]){playFx(st===1||st===2?'cloth':'lift');task.foldStage++;task.foldProgress=0;}\n renderTask(performance.now());\n};\ncancelTask=function(notify=true){const was=isBox();oldCancel(notify);if(was)resetVisual();};\npressAction=function(){if(isBox()){if(task.foldStage===6&&!modal&&!ended&&started){finishTask();message('송장과 테이프를 분리하고 상자를 종이류로 정리했다.',2200);}return;}oldPress();};\n// Keyboard directions provide an alternative to mouse movement.\nwindow.addEventListener('keydown',e=>{if(!isBox()||modal||e.repeat)return;const d={ArrowUp:[0,-45],ArrowRight:[45,0],ArrowLeft:[-45,0],ArrowDown:[0,45]}[e.key];if(d){e.preventDefault();gesture(...d);}},true);\nwindow.cleanupBoxTest={state:()=>({detailed:targets.filter(t=>t.foldBox&&t.boxType==='carton').map(t=>t.name),phase,remaining:countPhase(phase),boxDone:full.done,stage:isBox()?task.foldStage:null})};\nif(new URLSearchParams(window.parent.location.search).get('boxTest')==='1'){\n document.getElementById('prologue').style.display='none';outside=false;phase=full.s;entryBoxPicked=false;entryBoxPlaced=true;entryDoorVisited=true;inspected=true;windowUnlocked=true;windowCrawling=false;entryLightBlend=0;\n const candidates=[[1.15,2.65],[1.45,2.5],[1.3,3.05],[.95,2.75],[1.7,2.65]];\n const p=candidates.find(([x,z])=>free(x,z));if(!p)throw Error('상자 테스트 시작 위치를 찾지 못했습니다.');\n poses.x=p[0];poses.z=p[1];poses.y=ground(...p)+1.58;poses.yaw=Math.atan2(poses.x-full.x,poses.z-full.z);poses.pitch=.3;hud();updateAirHUD();\n show('<h2>종이박스 테스트</h2><p>첫 상자 정리부터 바로 시작합니다. 방향에 맞게 마우스를 움직인 뒤 E로 분리수거하세요.</p><button id=\"boxStart\">상자 테스트 시작</button>');\n document.getElementById('boxStart').onclick=()=>{started=true;startAmbient();resume();action(full);};\n}\n})();";doc.body.appendChild(boxPatch);if(!child.cleanupBoxTest)throw Error('상자 모듈 초기화 실패');}catch(e){status.textContent='상자 테스트 오류: '+e.message;recover.style.display='flex';return;}
+    try{const audioPatch=doc.createElement('script');audioPatch.textContent="(function(){\n'use strict';\n// Narrative audio audition: no survival timer, no forced retreat, no lost task progress.\nconst hideAir=()=>{air=100;health=3;airDamageClock=0;airWarningClock=0;airSoundClock=0;$('airHUD').style.display='none';$('airVeil').style.opacity=0;};\ntickAir=function(){hideAir();};updateAirHUD=hideAir;airResetToSafety=hideAir;hideAir();\naims[1]='거실의 생활용품과 남겨진 흔적을 천천히 살펴보자.';\naims[2]='욕실의 개인용품을 정리하고 약봉투를 살펴보자.';\nlet bus=null, pad=[], noise=null, nextBreath=0,nextSpace=0,nextNote=0,lastCue=null,weight=0,sceneName='',room=-1;\nconst rand=(a,b)=>a+Math.random()*(b-a);\nfunction init(){\n if(soundMuted||!fxCtx||fxCtx.state==='closed')return false;\n if(bus)return true;\n bus=fxCtx.createGain();bus.gain.value=0;bus.connect(fxCtx.destination);\n const n=fxCtx.sampleRate*3;noise=fxCtx.createBuffer(1,n,fxCtx.sampleRate);\n const data=noise.getChannelData(0);for(let i=0;i<n;i++)data[i]=Math.random()*2-1;\n for(let i=0;i<3;i++){let o=fxCtx.createOscillator(),g=fxCtx.createGain();o.type='sine';o.frequency.value=[110,164.81,220][i];g.gain.value=0;o.connect(g);g.connect(bus);o.start();pad.push({o,g});}\n return true;\n}\nfunction noiseVoice(d,filter,f0,f1,volume,delay=0){\n if(!bus||soundMuted)return;\n const t=fxCtx.currentTime+delay,s=fxCtx.createBufferSource(),f=fxCtx.createBiquadFilter(),g=fxCtx.createGain();\n s.buffer=noise;f.type=filter;f.Q.value=.75;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);\n g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),t+d*.32);g.gain.exponentialRampToValueAtTime(.0001,t+d);\n s.connect(f);f.connect(g);g.connect(bus);s.start(t,rand(0,Math.max(0,2.95-d)),d);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect();};\n}\nfunction tone(freq,d,volume,delay=0,type='sine'){\n if(!bus||soundMuted)return;\n const t=fxCtx.currentTime+delay,o=fxCtx.createOscillator(),g=fxCtx.createGain();\n o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.10);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.02);o.onended=()=>{o.disconnect();g.disconnect();};\n}\nfunction breath(w){\n const d=rand(.68,1.15)-w*.18;\n noiseVoice(d,'bandpass',460,920,.034+w*.032);\n noiseVoice(d*1.35,'bandpass',780,320,.022+w*.023,d+.11);\n if(w>.65&&Math.random()<.22)noiseVoice(.42,'bandpass',530,800,.022,d*.5);\n}\nconst oldStart=startAmbient;\nstartAmbient=function(){oldStart();init();};\nconst oldMute=setMute;\nsetMute=function(){oldMute();if(bus)bus.gain.setTargetAtTime(soundMuted?0:1,fxCtx.currentTime,.05);};\nconst oldFx=playFx;\nplayFx=function(kind){if(kind==='breath'||kind==='gasp')return;oldFx(kind);};\nupdateAmbient=function(){\n if(!fxCtx||!ambientGain)return;\n const t=fxCtx.currentTime,quiet=document.hidden||soundMuted||modal;\n const reading=!!inspectView;\n ambientGain.gain.setTargetAtTime(quiet?0:reading?.006:outside?.012:.025,t,.45);\n ambientFilter.frequency.setTargetAtTime(outside?700:roomZone()===2?570:340,t,.65);\n if(ambientHum)ambientHum.gn.gain.setTargetAtTime(quiet?0:reading?.002:outside?.002:.006,t,.6);\n};\nfunction scene(){\n if(document.hidden)return 'pause';\n if($('prologue').style.display!=='none'&&!started)return 'diner';\n if(ended&&$('lifeScene'))return 'meal';\n if(modal||!started)return 'pause';\n if(epilogue||outside&&exitDoorOpened)return 'exit';\n if(outside)return 'street';\n return 'inside';\n}\nconst harmonies=[[110,164.81,220],[98,146.83,196],[110,130.81,196],[110,164.81,207.65],[98,130.81,196],[110,146.83,196],[110,164.81,220],[110,164.81,220]];\nfunction update(){\n if(!init())return;\n const t=fxCtx.currentTime,s=scene(),reading=s==='inside'&&!!inspectView;\n if(s!==sceneName){sceneName=s;nextBreath=t+rand(4,7);nextSpace=t+2;nextNote=t+5;}\n const live=s!=='pause'&&!soundMuted;bus.gain.setTargetAtTime(live?1:0,t,.30);\n if(!live){nextBreath=t+3;nextSpace=t+3;nextNote=t+4;if(ambientGain){ambientGain.gain.setTargetAtTime(0,t,.2);if(ambientHum)ambientHum.gn.gain.setTargetAtTime(0,t,.2);}return;}\n const target=s==='inside'?(reading?.10:Math.min(.87,.19+Math.max(0,phase)*.09+(task?.kind==='pull'||task?.kind==='scrub' ? .08 : 0))):0;\n weight+=(target-weight)*.075;\n const z=s==='inside'?roomZone():-1;\n if(z!==room){room=z;nextSpace=t+rand(3,7);}\n const chord=s==='meal'||s==='diner'||s==='exit'?[130.81,196,261.63]:harmonies[Math.max(0,Math.min(7,phase))];\n const gain=s==='inside'?(reading?.007:.010+weight*.008):s==='street'?.002:s==='diner'?.006:s==='exit'?.006:.012;\n pad.forEach((v,i)=>{v.o.frequency.setTargetAtTime(chord[i],t,2.0);v.g.gain.setTargetAtTime(gain*[1,.55,.35][i],t,reading?.3:2.0);});\n if(reading){nextBreath=t+3;nextSpace=t+4;nextNote=t+4;const item=inspectView.t;if(item!==lastCue){lastCue=item;if(item.storyKey||['coupon','rent','memo','calendar','shoes'].includes(item.special)||/인형|구두|정장|이력서|쿠폰|약봉투|월세/.test(item.name||'')){tone(196,2.4,.010);tone(261.63,3.1,.007,.55);}}return;}\n lastCue=null;\n if(s==='inside'&&t>=nextBreath){breath(weight);nextBreath=t+rand(8,14)-weight*4.8;}\n if(t>=nextSpace){\n   if(s==='inside'){\n    if(z===2||z===0){tone(rand(520,690),.38,.013,0);noiseVoice(.28,'bandpass',1200,550,.011);}\n    else if(z===1){noiseVoice(1.5,'lowpass',260,110,.019);}\n    else if(z===3||z===4){noiseVoice(.8,'bandpass',400,240,.012);}\n    else noiseVoice(.9,'lowpass',390,180,.015);\n   }else if(s==='diner'||s==='meal'){tone(rand(850,1150),.37,.012,0,'sine');tone(rand(1250,1750),.25,.006,.12);noiseVoice(.55,'bandpass',880,430,.012,.15);}\n   else if(s==='exit'||s==='street'){noiseVoice(2.1,'lowpass',480,180,.027);}\n   nextSpace=t+rand(6,15);\n }\n if(t>=nextNote){if(s==='inside'&&weight>.28){tone(chord[1],3.8,.006);if(Math.random()<.55)tone(chord[2],4.1,.004,1.1);}else if(s==='meal'||s==='exit'){tone(261.63,4,.008);tone(329.63,3.4,.005,1.2);}nextNote=t+rand(17,29);}\n}\ndocument.addEventListener('click',()=>{if(!soundMuted){startAmbient();}},true);\ndocument.addEventListener('visibilitychange',()=>{if(bus&&document.hidden)bus.gain.setTargetAtTime(0,fxCtx.currentTime,.05);});\nsetInterval(()=>{try{update();}catch(e){console.warn('narrative audio',e);}},180);\nwindow.cleanupAudioTest={state:()=>({air,health,phase,scene:sceneName,weight,soundMuted,room,reading:!!inspectView,audioReady:!!bus})};\nif(new URLSearchParams(window.parent.location.search).get('audioTest')==='1'){\n $('prologue').style.display='none';outside=false;phase=0;entryBoxPicked=false;entryBoxPlaced=true;entryDoorVisited=true;inspected=true;windowUnlocked=true;windowCrawling=false;entryLightBlend=0;\n for(const t of [entryLiftBox,entryDropSpot,inspectDoor,windowTarget]){t.done=true;t.g.visible=false;}\n for(const g of [approachClutter,entryPlacedParcel,entryHeldParcel,...entryLoosePile])g.visible=false;\n const initial=targets.filter(t=>t.s===0&&!t.done&&!t.optional);for(const t of initial)complete(t);\n hasFlashlight=true;flashlight=true;\n const p=[[-1.03,2.13],[-.8,1.7],[1.65,2.6]].find(([x,z])=>free(x,z));if(!p)throw Error('사운드 테스트 시작 위치 없음');\n poses.x=p[0];poses.z=p[1];poses.y=ground(...p)+1.58;poses.yaw=0;poses.pitch=0;\n hud();hideAir();\n show('<h2>감정 사운드 테스트</h2><p>거실부터 시작합니다. 이제 산소 제한과 강제 후퇴가 없습니다. 물건을 천천히 조사하며 호흡과 배경음의 변화를 확인하세요. M으로 사운드를 끌 수 있습니다.</p><button id=\"audioBegin\">사운드 테스트 시작</button>');\n $('audioBegin').onclick=()=>{started=true;startAmbient();resume();hud();};\n}\n})();";doc.body.appendChild(audioPatch);if(!child.cleanupAudioTest)throw Error('감정 사운드 모듈 초기화 실패');}catch(e){status.textContent='감정 사운드 테스트 오류: '+e.message;recover.style.display='flex';return;}
+    loading.style.display='none';
+  };
+  story.onerror=()=>{status.textContent='스토리 파일을 불러오지 못했습니다. 연결 상태를 확인해 주세요.';recover.style.display='flex'};
+  doc.body.appendChild(story);
+ }catch(e){status.textContent='실행 오류: '+e.message;recover.style.display='flex'}
+});
+})();
+</script></body></html>

@@ -4,6 +4,8 @@
 'use strict';
 const E=id=>document.getElementById(id);
 if(typeof target!=='function'||typeof compile!=='function'||typeof phase==='undefined')return;
+// Opt-in test: the normal v24 play URL retains its current gameplay.
+const bedroomFix=(()=>{try{return new URLSearchParams(window.parent.location.search).get('bedroomFix')==='1'||new URLSearchParams(location.search).get('bedroomFix')==='1';}catch(e){return false;}})();
 // Presentation: quiet, optional memory ledger rather than another modal banner.
 const style=document.createElement('style');style.textContent=`
 #lifeLedger{position:fixed;right:18px;bottom:46px;max-width:min(245px,40vw);padding:10px 13px;background:#121712bb;color:#eee6d1;font:12px/1.55 system-ui,sans-serif;border-left:2px solid #9d946d;z-index:2;pointer-events:auto;opacity:.86;transition:opacity .4s}
@@ -40,11 +42,12 @@ function addLifeTarget(name,s,x,y,z,w,h,d,ink,storyKey,hidden=false){
 }
 const medicine=addLifeTarget('다음 주 예약이 적힌 약봉투',2,-1.82,.965,-2.08,.30,.15,.22,'lifeMedicine','medicine');
 const resumePaper=addLifeTarget('접어 둔 이력서와 면접 안내',3,-.35,.89,-3.19,.36,.15,.25,'lifeResume','resume');
-const suitCard=addLifeTarget('면접날 입으려던 정장과 일정표',4,1.35,.71,-2.54,.36,.16,.27,'lifeJacket','suit');
+const suitCard=addLifeTarget('면접날 입으려던 정장과 일정표',4,1.35,bedroomFix ? .89 : .71,-2.54,bedroomFix ? .44 : .36,.16,bedroomFix ? .32 : .27,'lifeJacket','suit');
 const lastCoupon=addLifeTarget('도장 열 개를 채운 사용하지 않은 쿠폰',5,-.78,.73,1.70,.30,.15,.24,'lifeCoupon','fullCoupon',true);
 // 3D suit (tilted jacket over a bed): make a distinct silhouette beyond the paper tag.
-const jacketVisual=useGroup(()=>{box(1.59,.62,-2.58,.29,.055,.47,'dark',false,.36);cloth(1.54,.63,-2.58,.34,'dark');box(1.43,.675,-2.48,.12,.018,.07,'cream',false,.25)});
+const jacketVisual=useGroup(()=>{const dy=bedroomFix ? .17 : 0;box(1.59,.62+dy,-2.58,.29,.055,.47,'dark',false,.36);cloth(1.54,.63+dy,-2.58,.34,'dark');box(1.43,.675+dy,-2.48,.12,.018,.07,'cream',false,.25)});
 jacketVisual.tree=makeTree(jacketVisual.data);jacketVisual.batches=compile(jacketVisual.data);delete jacketVisual.data;
+if(bedroomFix)jacketVisual.target=suitCard;
 // Warm distant neighborhood exterior, an environmental backdrop with no collision objects.
 const neighborhood=useGroup(()=>{
  for(const [x,z,w,h] of [[-8,12,4,6],[-4.4,13.5,3.1,5.3],[7.1,11.4,3.8,6.2],[10.8,15.1,5.3,7.4]]){
@@ -93,7 +96,7 @@ complete=function(t){
  if(phase!==prev){for(const v of targets){if(v.s===prev&&v.optional&&!v.done){v.done=true;v.g.visible=false;}}}
  if(t===medicine){life.medicine=true;note('욕실 · 약봉투','혼자서도 병원에 갈 준비를 해 두었다.');}
  if(t===resumePaper){life.resume=true;note('서재 · 이력서','면접 날짜에 동그라미가 쳐져 있다.');}
- if(t===suitCard){life.suit=true;note('침실 · 정장','구겨지지 않게 접었다. 옷 속 메모에는 ‘서랍 열쇠’라고 쓰여 있다.');}
+ if(t===suitCard){if(bedroomFix&&t.done)jacketVisual.visible=false;life.suit=true;note('침실 · 정장','구겨지지 않게 접었다. 옷 속 메모에는 ‘서랍 열쇠’라고 쓰여 있다.');}
  if(t===bear){life.bear=true;note('침실 · 낡은 인형','한쪽 귀를 몇 번이나 꿰맨 실밥이 보인다.');}
  if(t===key){life.key=true;note('옷더미 · 작은 열쇠','면접용 정장 아래, 서랍을 열 열쇠가 있었다.');}
  if(t===rentEnvelope){life.rent=true;note('거실 · 다음 달 월세','끝내지 않은 일이 아니라, 계속 살기 위해 준비해 둔 것.');}
@@ -131,6 +134,10 @@ if(dinerBtn&&dinerCaption&&dinerCoupon){let step=0;dinerBtn.textContent='식사�
  };
 }
 try{if(sessionStorage.getItem('cleanupReplayed')==='yes'){E('dinerCaption').innerHTML='같은 식당을 다시 마주한다.<br>이번에는 작은 도장 하나도 눈에 들어온다.';sessionStorage.removeItem('cleanupReplayed')}}catch(e){}
+// Bedroom recovery opens the same inspection task; no objective is auto-completed.
+const bedroomRemaining=()=>targets.filter(t=>t.s===4&&!t.done&&!t.optional);
+const canRecoverSuit=()=>bedroomFix&&phase===4&&!outside&&hasKey&&bedroomRemaining().length===1&&bedroomRemaining()[0]===suitCard&&active(suitCard);
+if(bedroomFix)window.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='h'||e.repeat||modal||!started||ended||task||inspectView||!canRecoverSuit())return;e.preventDefault();action(suitCard);},true);
 // HUD objectives guide attention to meaningful object relationships, not trash counts.
 const originalHud=hud;hud=function(){originalHud();if(phase>=0&&phase<=6&&!epilogue){const guidance=[
  '먼지 속 손전등을 찾고 거실로 통하는 길을 정리하자.',
@@ -140,6 +147,6 @@ const originalHud=hud;hud=function(){originalHud();if(phase>=0&&phase<=6&&!epilo
  '인형, 정장, 옷더미. 서랍 열쇠의 위치를 떠올려 보자.',
  '침실에서 찾은 열쇠로 서랍을 열고 남겨진 식당 쿠폰까지 보자.',
  '현관과 구두를 확인하자. 이제 모든 준비가 끝나면 직접 나갈 수 있다.'
- ];E('sub').textContent=guidance[phase]+' · 주요 작업 '+countPhase(phase)+'개';}}
-window.cleanupLifeV24={state:()=>({life:{...life},majorRemaining:countPhase(phase),gatePiles:gateGroups.size,epilogue,phase}),presentMeal};
+ ];E('sub').textContent=guidance[phase]+' · 주요 작업 '+countPhase(phase)+'개';if(bedroomFix&&phase===4){const remaining=bedroomRemaining();if(remaining.length>0&&remaining.length<=3)E('sub').textContent+=' · 남은 물건: '+remaining.map(t=>t.name).join(', ');if(canRecoverSuit())E('sub').textContent+=' · H: 정장 일정표 확인 → E: 정리';}}}
+window.cleanupLifeV24={state:()=>({life:{...life},majorRemaining:countPhase(phase),bedroomFix,remainingNames:targets.filter(t=>t.s===phase&&!t.done&&!t.optional).map(t=>t.name),gatePiles:gateGroups.size,epilogue,phase}),presentMeal};
 })();

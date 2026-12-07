@@ -4,8 +4,8 @@
 'use strict';
 const E=id=>document.getElementById(id);
 if(typeof target!=='function'||typeof compile!=='function'||typeof phase==='undefined')return;
-// Opt-in test: the normal v24 play URL retains its current gameplay.
-const bedroomFix=(()=>{try{return new URLSearchParams(window.parent.location.search).get('bedroomFix')==='1'||new URLSearchParams(location.search).get('bedroomFix')==='1';}catch(e){return false;}})();
+// Bedroom accessibility fix is enabled for every v24 entry point.
+const bedroomFix=true;
 // Presentation: quiet, optional memory ledger rather than another modal banner.
 const style=document.createElement('style');style.textContent=`
 #lifeLedger{position:fixed;right:18px;bottom:46px;max-width:min(245px,40vw);padding:10px 13px;background:#121712bb;color:#eee6d1;font:12px/1.55 system-ui,sans-serif;border-left:2px solid #9d946d;z-index:2;pointer-events:auto;opacity:.86;transition:opacity .4s}
@@ -136,8 +136,8 @@ if(dinerBtn&&dinerCaption&&dinerCoupon){let step=0;dinerBtn.textContent='식사�
 try{if(sessionStorage.getItem('cleanupReplayed')==='yes'){E('dinerCaption').innerHTML='같은 식당을 다시 마주한다.<br>이번에는 작은 도장 하나도 눈에 들어온다.';sessionStorage.removeItem('cleanupReplayed')}}catch(e){}
 // Bedroom recovery opens the same inspection task; no objective is auto-completed.
 const bedroomRemaining=()=>targets.filter(t=>t.s===4&&!t.done&&!t.optional);
-const canRecoverSuit=()=>bedroomFix&&phase===4&&!outside&&hasKey&&bedroomRemaining().length===1&&bedroomRemaining()[0]===suitCard&&active(suitCard);
-if(bedroomFix)window.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='h'||e.repeat||modal||!started||ended||task||inspectView||!canRecoverSuit())return;e.preventDefault();action(suitCard);},true);
+const bedroomLast=()=>{const left=bedroomRemaining();return phase===4&&!outside&&hasKey&&left.length===1&&active(left[0])?left[0]:null;};
+window.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='h'||e.repeat||modal||!started||ended||task||inspectView)return;const t=bedroomLast();if(!t)return;e.preventDefault();e.stopImmediatePropagation();action(t);},true);
 // HUD objectives guide attention to meaningful object relationships, not trash counts.
 const originalHud=hud;hud=function(){originalHud();if(phase>=0&&phase<=6&&!epilogue){const guidance=[
  '먼지 속 손전등을 찾고 거실로 통하는 길을 정리하자.',
@@ -147,6 +147,6 @@ const originalHud=hud;hud=function(){originalHud();if(phase>=0&&phase<=6&&!epilo
  '인형, 정장, 옷더미. 서랍 열쇠의 위치를 떠올려 보자.',
  '침실에서 찾은 열쇠로 서랍을 열고 남겨진 식당 쿠폰까지 보자.',
  '현관과 구두를 확인하자. 이제 모든 준비가 끝나면 직접 나갈 수 있다.'
- ];E('sub').textContent=guidance[phase]+' · 주요 작업 '+countPhase(phase)+'개';if(bedroomFix&&phase===4){const remaining=bedroomRemaining();if(remaining.length>0&&remaining.length<=3)E('sub').textContent+=' · 남은 물건: '+remaining.map(t=>t.name).join(', ');if(canRecoverSuit())E('sub').textContent+=' · H: 정장 일정표 확인 → E: 정리';}}}
+ ];E('sub').textContent=guidance[phase]+' · 주요 작업 '+countPhase(phase)+'개';if(bedroomFix&&phase===4){const remaining=bedroomRemaining();if(remaining.length>0&&remaining.length<=3)E('sub').textContent+=' · 남은 물건: '+remaining.map(t=>t.name).join(', ');if(bedroomLast())E('sub').textContent+=' · H: 마지막 물건 작업 시작';}}}
 window.cleanupLifeV24={state:()=>({life:{...life},majorRemaining:countPhase(phase),bedroomFix,remainingNames:targets.filter(t=>t.s===phase&&!t.done&&!t.optional).map(t=>t.name),gatePiles:gateGroups.size,epilogue,phase}),presentMeal};
 })();

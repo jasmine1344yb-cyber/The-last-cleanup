@@ -1,0 +1,112 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>THE LAST CLEANUP · v24 exit test</title><style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#111814;color:#eae5d6;font:15px/1.65 system-ui,'Malgun Gothic',sans-serif}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#101410}
+#loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;width:min(460px,92vw);padding:22px 25px;background:#18211cf5;border:1px solid #6e7665;box-shadow:0 10px 60px #000c;text-align:center}#loading h1{font-size:18px;letter-spacing:.12em;margin:0 0 10px}#loading p{font-size:13px;color:#b6bdad;margin:0 0 13px}#loading a,#loading button{color:#ede1bf;background:none;border:1px solid #9f9e83;padding:8px 14px;text-decoration:none;display:inline-block;cursor:pointer;font-size:12px}#loading .recover{display:none;margin-top:12px;gap:9px;justify-content:center;flex-wrap:wrap}
+</style></head><body>
+<iframe id="game" src="./core.html" title="THE LAST CLEANUP v24" allow="pointer-lock; autoplay; fullscreen" allowfullscreen></iframe>
+<section id="loading" aria-live="polite"><h1>THE LAST CLEANUP · v24</h1><p id="status">3D 게임을 준비하고 있어요. 로딩이 끝나면 식당 장면이 나타납니다.</p><div class="recover" id="recover"><a href="./core.html">기본 게임 직접 열기</a><button id="retry" type="button">다시 불러오기</button></div></section>
+<script>
+(()=>{
+'use strict';
+const frame=document.getElementById('game'),loading=document.getElementById('loading'),status=document.getElementById('status'),recover=document.getElementById('recover');
+const retry=()=>{loading.style.display='block';recover.style.display='none';frame.src='./core.html?reload='+Date.now()};
+document.getElementById('retry').onclick=retry;
+const slow=setTimeout(()=>{if(loading.style.display!=='none'){status.textContent='로딩이 오래 걸리고 있어요. 인터넷 연결 상태를 확인하거나 기본 게임을 직접 열어주세요.';recover.style.display='flex';}},15000);
+frame.addEventListener('load',()=>{
+ try{
+  const child=frame.contentWindow,doc=frame.contentDocument;
+  if(!child||!doc||!doc.getElementById('cv')||!doc.getElementById('prologue'))throw Error('게임 본체가 아직 준비되지 않았습니다.');
+  if(!doc.getElementById('cv').getContext('webgl'))throw Error('이 컴퓨터에서 WebGL이 비활성화되어 있습니다. Chrome 설정에서 그래픽 가속을 켜거나 다른 PC에서 실행해 주세요.');
+  const patch=doc.createElement('script');patch.textContent=`(function(){
+    try{
+      const canvas=document.getElementById('cv');
+      document.addEventListener('mousemove',function(e){
+        if(document.pointerLockElement!==canvas&&!(e.buttons&1)){e.stopImmediatePropagation();return;}
+        if(Math.abs(e.movementX)>100||Math.abs(e.movementY)>100)e.stopImmediatePropagation();
+      },true);
+      look=function(dx,dy){
+        if(!Number.isFinite(dx)||!Number.isFinite(dy)||Math.abs(dx)>100||Math.abs(dy)>100)return;
+        const s=(Number(document.getElementById('sensitivity')?.value)||.55)*.001;
+        poses.yaw=Math.atan2(Math.sin(poses.yaw-Math.max(-50,Math.min(50,dx))*s),Math.cos(poses.yaw-Math.max(-50,Math.min(50,dx))*s));
+        poses.pitch=Math.max(-1.43,Math.min(1.43,poses.pitch+Math.max(-50,Math.min(50,dy))*s));
+      };
+      const sensitivity=document.getElementById('sensitivity');if(sensitivity){sensitivity.value='.55';sensitivity.min='.25';sensitivity.max='2.5';sensitivity.step='.05';}
+    }catch(e){console.warn('카메라 안정화 일부 적용 실패',e);}
+    // STEP 1 (v24): Keep the camera/player body clear of the stair side walls.
+    // Stair rails occupy x=1.00 and x=2.70; keep the body radius inside the clear lane.
+    try{
+      const originalFree=free;
+      free=function(x,z){
+        if(outside&&!epilogue&&z>5.02&&z<8.04&&(x<1.235||x>2.465))return false;
+        return originalFree(x,z);
+      };
+      const startButton=document.getElementById('start');
+      if(startButton)startButton.addEventListener('click',function(){
+        if(phase!==-1||!outside||entryBoxPicked||entryBoxPlaced)return;
+        poses.x=1.85; poses.z=8.35;
+        poses.y=ground(poses.x,poses.z)+1.58;
+        poses.yaw=0; poses.pitch=.16;
+      });
+      window.cleanupStairCheck={
+        status:()=>({
+          player:{x:poses.x,y:poses.y,z:poses.z,yaw:poses.yaw,pitch:poses.pitch},
+          outside:outside,
+          stairLaneClear:!outside||poses.z<=5.02||poses.z>=8.04||(poses.x>=1.235&&poses.x<=2.465),
+          centerAccessible:free(1.85,7.40),
+          leftWallProtected:!free(1.15,7.40),
+          rightWallProtected:!free(2.55,7.40)
+        })
+      };
+    }catch(e){console.warn('계단 시작 위치 및 벽 충돌 점검 일부 적용 실패',e);}
+    // Exit hotfix: keep the interior threshold and exterior lane connected.
+    try{
+      const priorFree=free;
+      const exitLane=(x,z)=>
+        (x>=-2.59&&x<=-1.91&&z>=2.55&&z<=4.70)||
+        (x>=-2.59&&x<=2.43&&z>=4.18&&z<=4.83)||
+        (x>=1.25&&x<=2.43&&z>=4.18&&z<=8.25);
+      free=function(x,z){
+        if(phase===7&&epilogue&&exitDoorOpened&&outside&&exitLane(x,z))return true;
+        return priorFree(x,z);
+      };
+      const priorFinish=finishTask;
+      finishTask=function(){
+        const opening=task?.t?.special==='exit';
+        priorFinish();
+        if(!opening||!exitDoorOpened||!epilogue)return;
+        // Opening from a distant angle can leave the body inside an invalid outdoor coordinate.
+        // Move only to the near side of the door, never through it or to the ending.
+        if(!exitLane(poses.x,poses.z)||!free(poses.x,poses.z)||poses.z<3.20){
+          poses.x=-2.25;poses.z=3.30;
+        }
+        crouched=false;jumpHeight=0;jumpVelocity=0;
+        poses.y=ground(poses.x,poses.z)+1.58;
+        clearInput();cv.focus({preventScroll:true});
+      };
+      window.cleanupExitCheck=()=>({opened:exitDoorOpened,phase,position:{x:poses.x,z:poses.z},
+        route:[[-2.25,3.30],[-2.25,3.80],[-2.25,4.45],[0,4.45],[1.85,4.45],[1.85,5.2],[1.85,7.4],[1.85,8.2]].map(([x,z])=>({x,z,free:free(x,z)}))});
+    }catch(e){console.warn('현관 이동 수정 적용 실패',e);}
+    try{
+      setTimeout(()=>{
+        for(const id of ['dinerSign','dinerMenu']){
+          if(typeof dinerArtwork==='undefined'||!dinerArtwork[id]||!materials[id])continue;
+          const im=new Image();im.onload=()=>{
+            const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const ctx=c.getContext('2d');ctx.translate(c.width,0);ctx.scale(-1,1);ctx.drawImage(im,0,0);
+            gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,materials[id]);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);
+          };im.src=dinerArtwork[id];
+        }
+      },600);
+    }catch(e){console.warn('간판 방향 교정 일부 적용 실패',e);}
+   })();`;
+  doc.body.appendChild(patch);
+  const story=doc.createElement('script');story.src='./story.js'+('?bedroomFix=1&rev=20261208a');
+  story.onload=()=>{
+    clearTimeout(slow);
+    if(!child.cleanupLifeV24){status.textContent='스토리 모듈이 시작되지 않았습니다. 다시 불러오기를 눌러주세요.';recover.style.display='flex';return;}
+    loading.style.display='none';
+  };
+  story.onerror=()=>{status.textContent='스토리 파일을 불러오지 못했습니다. 연결 상태를 확인해 주세요.';recover.style.display='flex'};
+  doc.body.appendChild(story);
+ }catch(e){status.textContent='실행 오류: '+e.message;recover.style.display='flex'}
+});
+})();
+</script></body></html>

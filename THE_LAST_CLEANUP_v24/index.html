@@ -70,7 +70,7 @@ frame.addEventListener('load',()=>{
     }catch(e){console.warn('간판 방향 교정 일부 적용 실패',e);}
    })();`;
   doc.body.appendChild(patch);
-  const story=doc.createElement('script');story.src='./story.js';
+  const story=doc.createElement('script');story.src='./story.js'+(new URLSearchParams(location.search).get('bedroomFix')==='1'?'?bedroomFix=1&rev=20261208a':'');
   story.onload=()=>{
     clearTimeout(slow);
     if(!child.cleanupLifeV24){status.textContent='스토리 모듈이 시작되지 않았습니다. 다시 불러오기를 눌러주세요.';recover.style.display='flex';return;}

@@ -31,6 +31,32 @@ frame.addEventListener('load',()=>{
       };
       const sensitivity=document.getElementById('sensitivity');if(sensitivity){sensitivity.value='.55';sensitivity.min='.25';sensitivity.max='2.5';sensitivity.step='.05';}
     }catch(e){console.warn('카메라 안정화 일부 적용 실패',e);}
+    // STEP 1 (v24): Keep the camera/player body clear of the stair side walls.
+    // Stair rails occupy x=1.00 and x=2.70; keep the body radius inside the clear lane.
+    try{
+      const originalFree=free;
+      free=function(x,z){
+        if(outside&&!epilogue&&z>5.02&&z<8.04&&(x<1.235||x>2.465))return false;
+        return originalFree(x,z);
+      };
+      const startButton=document.getElementById('start');
+      if(startButton)startButton.addEventListener('click',function(){
+        if(phase!==-1||!outside||entryBoxPicked||entryBoxPlaced)return;
+        poses.x=1.85; poses.z=8.35;
+        poses.y=ground(poses.x,poses.z)+1.58;
+        poses.yaw=0; poses.pitch=.16;
+      });
+      window.cleanupStairCheck={
+        status:()=>({
+          player:{x:poses.x,y:poses.y,z:poses.z,yaw:poses.yaw,pitch:poses.pitch},
+          outside:outside,
+          stairLaneClear:!outside||poses.z<=5.02||poses.z>=8.04||(poses.x>=1.235&&poses.x<=2.465),
+          centerAccessible:free(1.85,7.40),
+          leftWallProtected:!free(1.15,7.40),
+          rightWallProtected:!free(2.55,7.40)
+        })
+      };
+    }catch(e){console.warn('계단 시작 위치 및 벽 충돌 점검 일부 적용 실패',e);}
     try{
       setTimeout(()=>{
         for(const id of ['dinerSign','dinerMenu']){

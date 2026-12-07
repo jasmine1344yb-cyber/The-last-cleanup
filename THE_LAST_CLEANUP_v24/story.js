@@ -31,11 +31,13 @@ function documentArt(id,heading,lines,ink='#37433b',paper='#e9dfc9'){
  ctx.font='16px "Malgun Gothic",system-ui';ctx.fillStyle='#877965';ctx.fillText('오래 보관한 종이',56,459);
  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);materials[id]=tex;documentPictures[id]=c.toDataURL('image/png');
 }
-documentArt('lifeMedicine','약 봉투',['복용 시간  아침 · 저녁','매주 수요일 진료','봉투 안쪽에 적힌 메모','“다음 주엔 꼭 가자.”']);
-documentArt('lifeResume','이 력 서',['지원 분야  사무 보조','면접 일정  12월 3일','자기소개서 마지막 줄','“다시 시작하고 싶습니다.”']);
-documentArt('lifeCoupon','우리동네 식당',['★ 도장 10 / 10 ★','● ● ● ● ●','● ● ● ● ●','한 끼 식사 무료','사용하지 않은 쿠폰'], '#1f3854','#d7dcdf');
-documentArt('lifeWish','접힌 작은 메모',['“도장을 다 모았다.”','“언젠가 이 쿠폰으로','따뜻한 밥을 먹어야지.”','“나 대신 한 끼 먹고','앞으로 나아가 주세요.”'], '#504c3f','#dfd3ae');
-documentArt('lifeJacket','면접용 정장',['옷깃을 반듯하게 폈다.','주머니에 접힌 일정표','12월 3일  오전 10:00','구두는 현관 상자에.']);
+documentArt('lifeMedicine','약 봉투',['복용 시간  아침 · 저녁','다음 주 수요일','오후 2시 진료 예약']);
+documentArt('lifeResume','이 력 서',['지원 분야  사무 보조','12월 3일 오전 10시','면접 장소 확인','이력서 1부 지참']);
+documentArt('lifeCoupon','우리동네 식당',['도장 10 / 10','● ● ● ● ●','● ● ● ● ●','한 끼 식사 무료'], '#1f3854','#d7dcdf');
+documentArt('lifeWish','',['면접 끝나고','먹기! :)'], '#364255','#d7dcdf');
+documentArt('lifeJacket','면접용 정장',['12월 3일 오전 10:00','정장 · 구두 · 이력서','서랍 열쇠 챙기기']);
+documentArt('memoArt','장보기',['이번 달엔 배달 줄이기','우유 사기','세제 사기']);
+documentArt('envelopeArt','다음 달 월세',['12월 월세','납부 전']);
 function addLifeTarget(name,s,x,y,z,w,h,d,ink,storyKey,hidden=false){
  const t=target(name,s,x,y,z,w,h,d,()=>{paperCard(x,y,z,w,d,ink,storyKey==='fullCoupon'?'lifeWish':'paper',.08)},{special:'memo',storyKey,hidden});
  t.g.tree=makeTree(t.g.data);t.g.batches=compile(t.g.data);delete t.g.data;t.g.target=t;return t;
@@ -76,13 +78,17 @@ for(const t of targets){if(t.s<0||t.s>6||t.special==='clue')continue;if(!keep.ha
 // Only two boxes need full folding interaction in the entire experience.
 let folds=0;for(const leader of leaders){leader.foldBox=folds++<2;leader.tapeDirection=folds%2?-1:1;}
 const life={medicine:false,resume:false,suit:false,bear:false,key:false,fullCoupon:false,shoes:false,rent:false};
+const observations=new Map([[mug,'컵 안쪽에 커피 자국이 남아 있다.'],[handwrittenMemo,'이번 달엔 배달 줄이기. 우유 사기.'],[medicine,'다음 주 수요일 오후 2시. 진료 예약.'],[resumePaper,'12월 3일 오전 10시. 면접.'],[suitCard,'옷깃이 반듯하게 다려져 있다.'],[bear,'한쪽 귀에 색이 다른 실밥이 여러 겹 남아 있다.'],[rentEnvelope,'다음 달 월세.'],[shoes,'밑창에 흙이 묻어 있지 않다.']]);
+const origConfigureTask=configureTask;
+configureTask=function(){origConfigureTask();if(task?.kind==='inspect'&&(observations.has(task.t)||task.t===lastCoupon)){E('taskDesc').textContent='마우스로 돌려 살피기 · 휠 확대 · E 정리 / Q 내려놓기';}};
 const origOpenInspection=openInspection;
 openInspection=function(t,commit=false){origOpenInspection(t,commit);if(!inspectView)return;
  let kind=t.storyKey==='medicine'?'lifeMedicine':t.storyKey==='resume'?'lifeResume':t.storyKey==='suit'?'lifeJacket':t.storyKey==='fullCoupon'?'lifeCoupon':null;
- if(kind){E('docPreview').style.display='block';E('docImage').src=documentPictures[kind];E('docImage').alt=t.name;}
+ if(kind){E('docPreview').style.display='block';E('docPreview').dataset.kind=kind;E('docImage').src=documentPictures[kind];E('docImage').alt=t.name;}
+ const detail=observations.get(t);if(detail){const h=E('inspectHUD');const line=document.createElement('div');line.style.cssText='font-size:13px;line-height:1.6;color:#dfd7c5;margin:6px 0';line.textContent=detail;h.insertBefore(line,h.querySelector('small'));}
 };
 const origInspectMove=inspectMove;
-inspectMove=function(dx,dy){origInspectMove(dx,dy);if(inspectView?.t===lastCoupon){const back=inspectView.pitch<-.23;E('docImage').src=documentPictures[back?'lifeWish':'lifeCoupon'];E('docImage').alt=back?'쿠폰 뒷면에 적힌 작은 부탁':'사용하지 않은 열 칸 쿠폰';}};
+inspectMove=function(dx,dy){origInspectMove(dx,dy);if(inspectView?.t===lastCoupon){const back=inspectView.pitch<-.23;E('docImage').src=documentPictures[back?'lifeWish':'lifeCoupon'];E('docImage').alt=back?'쿠폰 뒷면 손글씨':'사용하지 않은 열 칸 쿠폰';}};
 const origComplete=complete;
 complete=function(t){
  const prev=phase;origComplete(t);
@@ -94,14 +100,16 @@ complete=function(t){
   if(loftGate.every(x=>x.done)&&!blanket.done){blanket.g.visible=true;}
  }
  if(phase!==prev){for(const v of targets){if(v.s===prev&&v.optional&&!v.done){v.done=true;v.g.visible=false;}}}
- if(t===medicine){life.medicine=true;note('욕실 · 약봉투','혼자서도 병원에 갈 준비를 해 두었다.');}
- if(t===resumePaper){life.resume=true;note('서재 · 이력서','면접 날짜에 동그라미가 쳐져 있다.');}
- if(t===suitCard){if(bedroomFix&&t.done)jacketVisual.visible=false;life.suit=true;note('침실 · 정장','구겨지지 않게 접었다. 옷 속 메모에는 ‘서랍 열쇠’라고 쓰여 있다.');}
+ if(t===mug)note('거실 · 머그잔','컵 안쪽에 커피 자국이 남아 있다.');
+ if(t===handwrittenMemo)note('거실 · 장보기 메모','이번 달엔 배달 줄이기. 우유 사기.');
+ if(t===medicine){life.medicine=true;note('욕실 · 약봉투','다음 주 수요일 오후 2시. 진료 예약.');}
+ if(t===resumePaper){life.resume=true;note('서재 · 이력서','12월 3일 오전 10시. 면접.');}
+ if(t===suitCard){if(bedroomFix&&t.done)jacketVisual.visible=false;life.suit=true;note('침실 · 정장','옷깃이 반듯하다. 일정표에는 ‘서랍 열쇠’라고 적혀 있다.');}
  if(t===bear){life.bear=true;note('침실 · 낡은 인형','한쪽 귀를 몇 번이나 꿰맨 실밥이 보인다.');}
  if(t===key){life.key=true;note('옷더미 · 작은 열쇠','면접용 정장 아래, 서랍을 열 열쇠가 있었다.');}
- if(t===rentEnvelope){life.rent=true;note('거실 · 다음 달 월세','끝내지 않은 일이 아니라, 계속 살기 위해 준비해 둔 것.');}
- if(t===lastCoupon){life.fullCoupon=true;note('서랍 · 열 번의 식사','도장은 모두 차 있다. 쿠폰을 뒤집어 보면 글씨가 있다.');}
- if(t===shoes){life.shoes=true;note('현관 · 새 구두','면접날 신으려고 그대로 둔 것 같았다.');}
+ if(t===rentEnvelope){life.rent=true;note('거실 · 다음 달 월세','다음 달 월세.');}
+ if(t===lastCoupon){life.fullCoupon=true;note('서랍 · 열 번의 식사','도장 10개. 미사용.');}
+ if(t===shoes){life.shoes=true;note('현관 · 새 구두','밑창에 흙이 묻어 있지 않다.');}
 };
 const origFinishTask=finishTask;
 finishTask=function(){if(task&&task.t?.special==='epilogueFinish'){
@@ -109,7 +117,7 @@ finishTask=function(){if(task&&task.t?.special==='epilogueFinish'){
  }origFinishTask();};
 const origMsg=message;
 message=function(s,ms){
- if(s==='새 구두를 폐기했다.')s='한 번도 신지 않은 구두. 면접 일정표가 떠오른다.';
+ if(s==='다음 달 월세 봉투. 아직 이어질 일상을 준비하고 있었구나.')s='다음 달 월세 봉투를 정리했다.';
  if(s.includes('옷더미를 깊게 뒤지자 아래에서 열쇠가 나왔다'))s='정장 밑에 조심스럽게 넣어 둔 열쇠가 나타났다.';
  if(s.includes('자신이 매일 가던 식당이다. 쿠폰의 도장도 아홉 개다.'))s='도장을 모두 채웠지만 사용하지 못한 쿠폰이다.';
  origMsg(s,ms);
@@ -118,7 +126,7 @@ function presentMeal(step){
  const full=life.fullCoupon;
  let content='',label='';
  if(step===0){content=`<span class="meta">EPILOGUE · 우리동네 식당</span><h2>같은 식당, 다른 저녁</h2><p>아침에는 도장 하나만 생각했다.<br>지금은 누군가 이곳을 열 번이나 찾아왔다는 게 마음에 남는다.</p><div class="stampcard">● ● ● ● ●<br>● ● ● ● ●<br><small>사용하지 않은 식사 쿠폰</small></div><p>${full?'서랍에서 발견한 쿠폰을 조심스럽게 꺼냈다.':'서랍에서 보았던 낡은 쿠폰이 떠오른다.'}</p>`;label='고인의 쿠폰을 내밀기';}
- else if(step===1){content='<span class="meta">따뜻한 식사 한 끼</span><h2>“이걸로 식사할 수 있을까요?”</h2><p>식당 주인은 오래된 도장들을 한 번 본다.<br>그리고 평소처럼 자리를 안내한다.</p><div class="handwriting">나 대신 거기서 따뜻한 밥 한 끼 먹고<br>앞으로 나아가 주세요.</div>';label='밥을 받기';}
+ else if(step===1){content='<span class="meta">따뜻한 식사 한 끼</span><h2>“이걸로 식사할 수 있을까요?”</h2><p>식당 주인은 오래된 도장들을 한 번 본다.<br>그리고 평소처럼 자리를 안내한다.</p><div class="handwriting">면접 끝나고 먹기!</div>';label='밥을 받기';}
  else {content='<span class="meta">작업 번호 041 · 정리 완료</span><h2>비웠지만, 아무것도 없던 방은 아니었다.</h2><div class="meal">🍚</div><p>약을 챙기고, 이력서를 쓰고, 새 구두를 아껴 두고,<br>인형의 찢어진 귀를 다시 꿰매며 살았던 하루들이 있었다.</p><p>나는 방을 비웠다. 그리고 그 사람이 끝내 쓰지 못한 쿠폰으로 밥을 먹었다.</p><p><i>다시 처음으로 돌아간다면, 그 식당의 도장이 조금 다르게 보일 것이다.</i></p>';label='다시, 처음의 식당으로';}
  show('<div id="lifeScene">'+content+'<button id="mealNext">'+label+'</button></div>');
  E('mealNext').onclick=()=>{if(step===0){playFx('cloth');presentMeal(1)}else if(step===1){playFx('switch');presentMeal(2)}else{try{sessionStorage.setItem('cleanupReplayed','yes')}catch(e){}location.reload();}};
@@ -143,7 +151,7 @@ const originalHud=hud;hud=function(){originalHud();if(phase>=0&&phase<=6&&!epilo
  '먼지 속 손전등을 찾고 거실로 통하는 길을 정리하자.',
  '일상의 흔적을 살피자. 잠긴 서랍은 나중에 돌아올 수 있다.',
  '칫솔과 약봉투가 남아 있다. 욕실을 살피고 몸을 낮춰 이동하자.',
- '책 사이의 일정표와 이력서를 살펴보자. 이 사람에게는 계획이 있었다.',
+ '책 사이의 일정표와 이력서를 살펴보자.',
  '인형, 정장, 옷더미. 서랍 열쇠의 위치를 떠올려 보자.',
  '침실에서 찾은 열쇠로 서랍을 열고 남겨진 식당 쿠폰까지 보자.',
  '현관과 구두를 확인하자. 이제 모든 준비가 끝나면 직접 나갈 수 있다.'
